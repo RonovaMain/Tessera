@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tessera
+GenericName=Photo and video sorter
+Comment=Sort photos and videos into Year/Month folders and find the best of similar shots
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+Categories=Graphics;Photography;Utility;
+Keywords=photo;video;sort;organize;duplicates;
+StartupWMClass=Tessera

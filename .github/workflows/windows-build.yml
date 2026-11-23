@@ -1,0 +1,60 @@
+name: Windows Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Read version
+        run: |
+          $v = python scripts/get_version.py
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Core smoke test
+        run: python tests/test_core.py
+
+      - name: Build with PyInstaller (onedir)
+        run: >
+          pyinstaller --noconfirm --clean --windowed --onedir --name Tessera
+          --icon assets/icon.ico --paths src
+          --add-data "assets/icon.png;assets" --add-data "assets/icon.ico;assets"
+          --collect-all pillow_heif --collect-data cv2
+          --exclude-module tkinter
+          run_tessera.py
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\tessera.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tessera-${{ env.VERSION }}-Windows-Setup
+          path: Output/Tessera-${{ env.VERSION }}-Windows-Setup.exe
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Output/Tessera-${{ env.VERSION }}-Windows-Setup.exe

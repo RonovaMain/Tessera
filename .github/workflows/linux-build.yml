@@ -1,0 +1,64 @@
+name: Linux Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: System libraries for Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 libxcb-cursor0
+
+      - name: Read version
+        run: echo "VERSION=$(python scripts/get_version.py)" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Core smoke test
+        run: python tests/test_core.py
+
+      - name: Build with PyInstaller (onedir)
+        run: |
+          pyinstaller --noconfirm --clean --onedir --name Tessera \
+            --icon assets/icon.png --paths src \
+            --add-data "assets/icon.png:assets" \
+            --collect-all pillow_heif --collect-data cv2 \
+            --exclude-module tkinter \
+            run_tessera.py
+          ./dist/Tessera/Tessera --version
+
+      - name: Package (.run installer + portable tar.gz)
+        run: sh packaging/make_run.sh "$VERSION" dist Output
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tessera-${{ env.VERSION }}-Linux
+          path: |
+            Output/Tessera-${{ env.VERSION }}-Linux-x86_64.run
+            Output/Tessera-${{ env.VERSION }}-Linux-x86_64.tar.gz
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Output/Tessera-${{ env.VERSION }}-Linux-x86_64.run
+            Output/Tessera-${{ env.VERSION }}-Linux-x86_64.tar.gz
