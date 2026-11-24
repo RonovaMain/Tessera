@@ -26,6 +26,12 @@ class Options:
     skip_hidden: bool = True
     min_size_kb: int = 0
     exclude_names: str = ""
+    verify_after_copy: bool = True      # compare every copy byte-for-byte right after copying
+    verify_source: str = ""
+    verify_archive: str = ""
+    verify_mode: str = "trash"          # trash | delete
+    verify_remove_empty: bool = True
+    verify_deep: bool = False           # also check that the archive copies can be opened
 
 
 @dataclass

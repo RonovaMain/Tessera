@@ -211,6 +211,10 @@ S: dict[str, dict[str, str]] = {
 },
 }
 
+from .i18n_verify import EXTRA  # noqa: E402
+for _l, _d in EXTRA.items():
+    S[_l].update(_d)
+
 
 def system_language() -> str:
     try:

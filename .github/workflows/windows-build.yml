@@ -30,14 +30,16 @@ jobs:
           pip install -r requirements.txt pyinstaller
 
       - name: Core smoke test
-        run: python tests/test_core.py
+        run: |
+          python tests/test_core.py
+          python tests/test_verify.py
 
       - name: Build with PyInstaller (onedir)
         run: >
           pyinstaller --noconfirm --clean --windowed --onedir --name Tessera
           --icon assets/icon.ico --paths src
           --add-data "assets/icon.png;assets" --add-data "assets/icon.ico;assets"
-          --collect-all pillow_heif --collect-data cv2
+          --collect-all pillow_heif --collect-data cv2 --hidden-import send2trash
           --exclude-module tkinter
           run_tessera.py
 

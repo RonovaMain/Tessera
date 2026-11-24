@@ -44,12 +44,25 @@ def _hide(p: Path) -> None:
             pass
 
 
-def _copy(src: Path, dst: Path) -> None:
+def same_bytes(a: Path, b: Path) -> bool:
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        while True:
+            ca, cb = fa.read(1 << 20), fb.read(1 << 20)
+            if ca != cb:
+                return False
+            if not ca:
+                return True
+
+
+def _copy(src: Path, dst: Path, verify: bool = True) -> None:
+    """Copy via a temporary name; the file only appears under its final name after it has been verified."""
     part = dst.with_name(dst.name + ".tessera-part")
     try:
         shutil.copy2(src, part)
         if part.stat().st_size != src.stat().st_size:
             raise OSError("size mismatch after copy")
+        if verify and not same_bytes(src, part):
+            raise OSError("content mismatch after copy")
         os.replace(part, dst)
     finally:
         if part.exists():
@@ -65,7 +78,7 @@ def _move(src: Path, dst: Path) -> None:
         return
     except OSError:
         pass
-    _copy(src, dst)                      # other volume: verified copy, then drop the source
+    _copy(src, dst, verify=True)         # other volume: always byte-verified before the source is dropped
     src.unlink()
 
 
@@ -105,7 +118,7 @@ def execute(plan: list[PlanItem], o: Options, stop: threading.Event, progress) -
                 else:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     dst = _free_name(dst)
-                    (_copy if p.action == "copy" else _move)(p.src, dst)
+                    _copy(p.src, dst, o.verify_after_copy) if p.action == "copy" else _move(p.src, dst)
                     jf.write(json.dumps({"op": p.action, "src": str(p.src), "dst": str(dst), "size": p.size},
                                         ensure_ascii=False) + "\n")
                     jf.flush()

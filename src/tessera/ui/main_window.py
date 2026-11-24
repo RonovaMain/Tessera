@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt, QUrl
 from PyQt6.QtGui import QActionGroup, QDesktopServices, QGuiApplication, QIcon, QPixmap
-from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
+from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QFileDialog, QFrame,
                              QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSpinBox, QStackedWidget,
                              QTableView, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
@@ -17,22 +17,11 @@ from ..core.options import Options, Prefs
 from ..i18n import LANG_NAMES, LANGS, month_names, set_language, tr
 from ..paths import resource
 from .theme import build_qss
+from .fmt import fmt_size, fmt_time
+from .verify_page import VerifyPage
 from .widgets import DropLineEdit, StatCard, Worker, thumb_icon
 
 UR = Qt.ItemDataRole.UserRole
-
-
-def fmt_size(n: float) -> str:
-    for u in ("B", "KB", "MB", "GB", "TB"):
-        if n < 1024 or u == "TB":
-            return f"{n:.0f} {u}" if u == "B" else f"{n:.1f} {u}"
-        n /= 1024
-    return ""
-
-
-def fmt_time(s: float) -> str:
-    s = int(s)
-    return f"{s // 60}m {s % 60:02d}s" if s >= 60 else f"{s}s"
 
 
 def note_for(p) -> str:
@@ -122,13 +111,18 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(24, 18, 24, 20)
         root.setSpacing(14)
         root.addLayout(self._build_header(icon))
+        self.pages = QStackedWidget()
+        root.addWidget(self.pages, 1)
         self.stack = QStackedWidget()
-        root.addWidget(self.stack, 1)
+        self.pages.addWidget(self.stack)
         self.stack.addWidget(self._build_setup())
         self.stack.addWidget(self._build_review())
         self.stack.addWidget(self._build_progress())
+        self.verify = VerifyPage(self)
+        self.pages.addWidget(self.verify)
 
         self._load_into_ui()
+        self.verify.load(self.opts)
         self.apply_theme()
         self.retranslate()
         sh = QGuiApplication.styleHints()
@@ -217,6 +211,17 @@ class MainWindow(QMainWindow):
         col.addWidget(title)
         col.addWidget(tag)
         row.addLayout(col)
+        row.addSpacing(28)
+        self.tab_group = QButtonGroup(self)
+        for i, key in enumerate(("tab_sort", "tab_verify")):
+            tb = QPushButton()
+            tb.setObjectName("tab")
+            tb.setCheckable(True)
+            tb.setChecked(i == 0)
+            self.T(tb, key)
+            self.tab_group.addButton(tb, i)
+            tb.clicked.connect(lambda _=False, n=i: self.pages.setCurrentIndex(n))
+            row.addWidget(tb)
         row.addStretch(1)
 
         menu = QMenu(self)
@@ -329,6 +334,8 @@ class MainWindow(QMainWindow):
         self.r_move = self.T(QRadioButton(), "op_move")
         v.addWidget(self.r_copy)
         v.addWidget(self.r_move)
+        self.k_verify = self.T(QCheckBox(), "verify_copy")
+        v.addWidget(self.k_verify)
         left.addWidget(f)
 
         f, v = self.card("c_struct")
@@ -379,6 +386,7 @@ class MainWindow(QMainWindow):
         self.e_dst.setText(o.dest)
         self.k_photos.setChecked(o.include_photos)
         self.k_videos.setChecked(o.include_videos)
+        self.k_verify.setChecked(o.verify_after_copy)
         (self.r_move if o.operation == "move" else self.r_copy).setChecked(True)
         self.e_pdir.setText(o.photos_dir)
         self.e_vdir.setText(o.videos_dir)
@@ -395,7 +403,7 @@ class MainWindow(QMainWindow):
         self.s_min.setValue(o.min_size_kb)
 
     def _collect(self) -> Options:
-        return Options(
+        o = Options(
             source=self.e_src.text().strip(), dest=self.e_dst.text().strip(),
             operation="move" if self.r_move.isChecked() else "copy",
             include_photos=self.k_photos.isChecked(), include_videos=self.k_videos.isChecked(),
@@ -404,7 +412,10 @@ class MainWindow(QMainWindow):
             date_fallback_mtime=self.k_mtime.isChecked(), date_prefix=self.k_prefix.isChecked(),
             similar_mode=self.c_mode.currentData(), similar_level=self.c_level.currentData(),
             similar_window_h=self.c_window.currentData(), use_faces=self.k_faces.isChecked(),
-            skip_hidden=self.k_hidden.isChecked(), min_size_kb=self.s_min.value(), exclude_names=self.e_excl.text())
+            skip_hidden=self.k_hidden.isChecked(), min_size_kb=self.s_min.value(), exclude_names=self.e_excl.text(),
+            verify_after_copy=self.k_verify.isChecked())
+        self.verify.store(o)
+        return o
 
     def _validate(self, o: Options) -> str:
         src, dst = Path(o.source), Path(o.dest) if o.dest else None
@@ -637,9 +648,10 @@ class MainWindow(QMainWindow):
         self.b_open = self.T(QPushButton(), "btn_open")
         self.b_report = self.T(QPushButton(), "btn_report")
         self.b_undo = self.T(QPushButton(), "btn_undo")
+        self.b_verify = self.T(QPushButton(), "btn_verify")
         self.b_new = self.T(QPushButton(), "btn_new")
         self.b_new.setObjectName("primary")
-        for b in (self.b_open, self.b_report, self.b_undo):
+        for b in (self.b_open, self.b_report, self.b_undo, self.b_verify):
             bl.addWidget(b)
         bl.addStretch(1)
         bl.addWidget(self.b_new)
@@ -647,6 +659,7 @@ class MainWindow(QMainWindow):
         self.b_report.clicked.connect(self._open_report)
         self.b_undo.clicked.connect(lambda: self._undo_last())
         self.b_new.clicked.connect(self._new)
+        self.b_verify.clicked.connect(self._go_verify)
         for w in (self.p_title, self.p_stage, self.p_bar, self.p_detail, self.p_summary, self.p_errors, self.p_btns):
             fl.addWidget(w)
         fl.addWidget(self.p_cancel, 0, Qt.AlignmentFlag.AlignRight)
@@ -735,12 +748,14 @@ class MainWindow(QMainWindow):
                 self.p_errors.setVisible(True)
             self.b_report.setVisible(True)
             self.b_undo.setVisible(result.done > 0)
+            self.b_verify.setVisible(self.opts.operation == "copy" and result.done > 0)
         else:   # undo
             self._progress_view(False)
             self.p_title.setText(tr("d_done"))
             self.p_summary.setText(tr("undone", n=result))
             self.b_report.setVisible(False)
             self.b_undo.setVisible(False)
+            self.b_verify.setVisible(False)
 
     def _start(self):
         plan, o = self.analysis.plan, self.opts
@@ -749,6 +764,11 @@ class MainWindow(QMainWindow):
     def _open_report(self):
         if self.last_result and self.last_result.report:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.last_result.report)))
+
+    def _go_verify(self):
+        self.verify.set_paths(self.opts.source, self.opts.dest)
+        self.tab_group.button(1).setChecked(True)
+        self.pages.setCurrentIndex(1)
 
     def _new(self):
         self.analysis = None
@@ -769,6 +789,7 @@ class MainWindow(QMainWindow):
         if self.worker and self.worker.isRunning():
             self.worker.stop.set()
             self.worker.wait()
+        self.verify.shutdown()
         o = self._collect()
         options.save(o, self.prefs)
         e.accept()

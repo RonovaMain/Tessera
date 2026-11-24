@@ -29,6 +29,10 @@ QPushButton:disabled { color: $muted; }
 QPushButton#primary { background: $accent; color: $accent_text; border: none; font-weight: 600; padding: 10px 24px; }
 QPushButton#primary:hover { background: $accent_hover; }
 QPushButton#primary:disabled { background: $border; color: $muted; }
+QPushButton#tab { border: none; border-radius: 0; background: transparent; color: $muted; padding: 8px 14px;
+    border-bottom: 2px solid transparent; font-weight: 600; }
+QPushButton#tab:hover { color: $text; }
+QPushButton#tab:checked { color: $text; border-bottom: 2px solid $accent; }
 QCheckBox, QRadioButton { spacing: 8px; }
 QProgressBar { background: $border; border: none; border-radius: 6px; min-height: 12px; max-height: 12px; }
 QProgressBar::chunk { background: $accent; border-radius: 6px; }
