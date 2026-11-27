@@ -61,6 +61,7 @@ S: dict[str, dict[str, str]] = {
 "e_fail": "Something went wrong: {err}", "undo_none": "There is nothing to undo for this destination.",
 "undo_ask": "Undo the last sorting? Copied files are removed from the destination (originals are untouched); moved files go back.",
 "undone": "Undone: {n} files.", "about": "Local photo and video sorter.<br>Version {v}<br>Author: {a}",
+"btn_support": "Support the project", "btn_about_close": "Close",
 },
 "ru": {
 "tagline": "Сортировка фото и видео по папкам Год / Месяц",
@@ -110,6 +111,7 @@ S: dict[str, dict[str, str]] = {
 "e_fail": "Что-то пошло не так: {err}", "undo_none": "Для этой папки результата нечего отменять.",
 "undo_ask": "Отменить последнюю сортировку? Скопированные файлы будут убраны из результата (оригиналы не тронуты), перемещённые вернутся на место.",
 "undone": "Отменено файлов: {n}.", "about": "Локальный сортировщик фото и видео.<br>Версия {v}<br>Автор: {a}",
+"btn_support": "Поддержать проект", "btn_about_close": "Закрыть",
 },
 "uk": {
 "tagline": "Сортування фото й відео за теками Рік / Місяць",
@@ -159,6 +161,7 @@ S: dict[str, dict[str, str]] = {
 "e_fail": "Щось пішло не так: {err}", "undo_none": "Для цієї теки результату нічого скасовувати.",
 "undo_ask": "Скасувати останнє сортування? Скопійовані файли буде прибрано з результату (оригінали не чіпаємо), переміщені повернуться на місце.",
 "undone": "Скасовано файлів: {n}.", "about": "Локальний сортувальник фото й відео.<br>Версія {v}<br>Автор: {a}",
+"btn_support": "Підтримати проєкт", "btn_about_close": "Закрити",
 },
 "be": {
 "tagline": "Сартаванне фота і відэа па папках Год / Месяц",
@@ -208,6 +211,7 @@ S: dict[str, dict[str, str]] = {
 "e_fail": "Нешта пайшло не так: {err}", "undo_none": "Для гэтай папкі выніку няма чаго скасоўваць.",
 "undo_ask": "Скасаваць апошняе сартаванне? Скапіраваныя файлы будуць прыбраны з выніку (арыгіналы не чапаем), перамешчаныя вернуцца на месца.",
 "undone": "Скасавана файлаў: {n}.", "about": "Лакальны сартавальнік фота і відэа.<br>Версія {v}<br>Аўтар: {a}",
+"btn_support": "Падтрымаць праект", "btn_about_close": "Закрыць",
 },
 }
 

@@ -1,7 +1,7 @@
 ; Inno Setup script for Tessera. Built by .github/workflows/windows-build.yml
 ; Expects: dist\Tessera\ (PyInstaller --onedir output) and /DAppVersion=x.y.z
 #ifndef AppVersion
-  #define AppVersion "0.2.2"
+  #define AppVersion "0.2.3"
 #endif
 
 [Setup]

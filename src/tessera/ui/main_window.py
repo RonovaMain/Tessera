@@ -5,13 +5,13 @@ from pathlib import Path
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt, QUrl
 from PyQt6.QtGui import QActionGroup, QDesktopServices, QGuiApplication, QIcon, QPixmap
-from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QFileDialog, QFrame,
+from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame,
                              QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSpinBox, QStackedWidget,
                              QTableView, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                              QWidget)
 
-from .. import APP_NAME, AUTHOR, REPO_URL, __version__
+from .. import APP_NAME, AUTHOR, DONATE_URL, REPO_URL, __version__
 from ..core import executor, options, pipeline
 from ..core.options import Options, Prefs
 from ..i18n import LANG_NAMES, LANGS, month_names, set_language, tr
@@ -287,15 +287,49 @@ class MainWindow(QMainWindow):
             self._fill_similar()
 
     def _about(self):
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("m_about"))
-        box.setTextFormat(Qt.TextFormat.RichText)
-        box.setText(f"<h3>{APP_NAME}</h3>" + tr("about", v=__version__, a=AUTHOR)
-                    + f'<br><a href="{REPO_URL}">{REPO_URL}</a>')
-        lbl = box.findChild(QLabel, "qt_msgbox_label")
-        if lbl:
-            lbl.setOpenExternalLinks(True)
-        box.exec()
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("m_about"))
+        dlg.setMinimumWidth(380)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(24, 22, 24, 20)
+        lay.setSpacing(14)
+
+        title = QLabel(APP_NAME)
+        title.setObjectName("h1")
+        lay.addWidget(title)
+
+        info = QLabel(tr("about", v=__version__, a=AUTHOR))
+        info.setTextFormat(Qt.TextFormat.RichText)
+        info.setWordWrap(True)
+        lay.addWidget(info)
+
+        def open_url(url: str):
+            QDesktopServices.openUrl(QUrl(url))
+
+        links = QHBoxLayout()
+        links.setSpacing(10)
+        b_git = QPushButton("GitHub")
+        b_git.setToolTip(REPO_URL)
+        b_git.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_git.clicked.connect(lambda: open_url(REPO_URL))
+        b_sup = QPushButton("\u2665  " + tr("btn_support"))
+        b_sup.setObjectName("primary")
+        b_sup.setToolTip(DONATE_URL)
+        b_sup.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_sup.clicked.connect(lambda: open_url(DONATE_URL))
+        links.addWidget(b_git)
+        links.addWidget(b_sup)
+        links.addStretch(1)
+        lay.addLayout(links)
+
+        close = QHBoxLayout()
+        close.addStretch(1)
+        b_close = QPushButton(tr("btn_about_close"))
+        b_close.clicked.connect(dlg.accept)
+        close.addWidget(b_close)
+        lay.addLayout(close)
+
+        dlg.exec()
 
     # ---------- page 1: setup ----------
     def _build_setup(self):

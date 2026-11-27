@@ -1,4 +1,5 @@
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 APP_NAME = "Tessera"
 AUTHOR = "RonovaDev"
 REPO_URL = "https://github.com/RonovaMain/Tessera"
+DONATE_URL = "https://boosty.to/ronovamain/donate"
